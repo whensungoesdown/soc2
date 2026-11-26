@@ -93,11 +93,30 @@ module peripherals (
    assign tx_data_valid = uart_wen_sync;
 
 
+   // rx_data_fresh is a one-cycle pulse on uart_clk (25 MHz). It must not be
+   // used directly on clk: the clocks are asynchronous (soc2_top.sdc cuts the
+   // paths between them), so a direct use can miss the pulse or go
+   // metastable. Stretch it and synchronize it to clk.
+   wire rx_fresh_sync;
+
+   cdc_sync #(
+       .WIDTH(1),
+       .PULSE_EXTEND(1),
+       .EXTEND_CYCLES(3)
+   ) u_cdc_uart_rx_fresh (
+       .src_clk    (uart_clk),
+       .src_rst_n  (resetn),
+       .src_sig    (rx_data_fresh),
+       .dst_clk    (clk),
+       .dst_rst_n  (resetn),
+       .dst_sig    (rx_fresh_sync)
+       );
+
    dffrle_ns #(1) uart_intr_reg (
       //.din   (rx_data_fresh & (~uart_ren)),
-      .din   (rx_data_fresh),
+      .din   (rx_fresh_sync),
       .rst_l (resetn),
-      .en    (rx_data_fresh | uart_ren), // read uartdr clear the interrupt
+      .en    (rx_fresh_sync | uart_ren), // read uartdr clear the interrupt
       .clk   (clk),
       .q     (uart_intr));
       //.se(), .si(), .so());
@@ -114,8 +133,10 @@ module peripherals (
       .rxd              (uart_rx      )  // uty: test
       );
 
+   // rx_data is held on uart_clk until the next byte (about 1000 clk cycles),
+   // so it is stable when the synchronized pulse loads it here
    assign uart_dr_in = rx_data;
-   assign uart_dr_en = rx_data_fresh;
+   assign uart_dr_en = rx_fresh_sync;
 
 
    wire uart_status_ren;
@@ -125,11 +146,26 @@ module peripherals (
 
    wire uart_tx_busy;
 
+   // tx_idle is a level on uart_clk, used on clk: synchronize it
+   wire tx_idle_sync;
+
+   cdc_sync #(
+       .WIDTH(1),
+       .PULSE_EXTEND(0)
+   ) u_cdc_uart_tx_idle (
+       .src_clk    (uart_clk),
+       .src_rst_n  (resetn),
+       .src_sig    (tx_idle),
+       .dst_clk    (clk),
+       .dst_rst_n  (resetn),
+       .dst_sig    (tx_idle_sync)
+       );
+
    uart_tx_busy_ctrl u_uart_tx_busy_ctrl(
       .clk              (clk),
-      .resetn           (resetn), 
+      .resetn           (resetn),
       .uart_tx_data_wen (uart_wen),
-      .tx_idle          (tx_idle),
+      .tx_idle          (tx_idle_sync),
       .uart_tx_busy     (uart_tx_busy)
    );
 
