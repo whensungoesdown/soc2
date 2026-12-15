@@ -216,6 +216,7 @@ sudo screen /dev/ttyUSB0 115200
 | `soc2_test8_sdram` | SDRAM |
 | `soc2_test9_bootloader` | Bootloader |
 | `soc2_test10_pg_mode_uart` | Paging mode with UART output |
+| `soc2_test11_sdram_bridge` | SDRAM AXI bridge: simultaneous read + write handshake |
 
 ---
 
