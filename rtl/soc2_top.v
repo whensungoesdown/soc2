@@ -43,6 +43,7 @@ localparam AVALON_DATA_WIDTH = 16;
 
    wire pll_clk_out_75mhz;
    wire pll_clk_out_75mhz_shift;
+   wire pll_clk_out_50mhz_shift;
    wire pll_clk_out_25mhz;
    wire pll_clk_out_25mhz_shift180;
    wire pll_locked;
@@ -57,6 +58,7 @@ localparam AVALON_DATA_WIDTH = 16;
       .c1          (pll_clk_out_75mhz),
       .c2          (pll_clk_out_25mhz_shift180),
       .c3          (pll_clk_out_75mhz_shift),
+      .c4          (pll_clk_out_50mhz_shift),
       .locked      (pll_locked)
       );
 
@@ -66,9 +68,15 @@ localparam AVALON_DATA_WIDTH = 16;
    wire sd_clk;
    wire sd_clk_shift180;
 
-   //assign sys_clk = clk; // 50mhz
-   assign sys_clk = pll_clk_out_75mhz;
+   assign sys_clk = clk; // 50mhz
+   //assign sys_clk = pll_clk_out_75mhz;
    //assign sys_clk = pll_clk_out_25mhz;
+
+//   assign sdram_clk = sys_clk;
+   //assign sdram0_clk = pll_clk_out_75mhz_shift;
+   //assign sdram1_clk = pll_clk_out_75mhz_shift;
+   assign sdram0_clk = pll_clk_out_50mhz_shift;
+   assign sdram1_clk = pll_clk_out_50mhz_shift;
 
    assign vga_clk = pll_clk_out_25mhz;
    assign uart_clk = pll_clk_out_25mhz;
@@ -1468,9 +1476,6 @@ localparam AVALON_DATA_WIDTH = 16;
       );
 
 
-//   assign sdram_clk = sys_clk;
-   assign sdram0_clk = pll_clk_out_75mhz_shift;
-   assign sdram1_clk = pll_clk_out_75mhz_shift;
 
 //   ALTDDIO_OUT #(
 //       .EXTEND_OE_DISABLE("OFF"),
